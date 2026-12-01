@@ -6,6 +6,10 @@ export function resolveLigaCardIdentity(name: string, number: string, total: str
     if (/perfect order|equil[ií]brio perfeito/i.test(setName ?? "") && Number(total) === 88) {
         return { number, total: "088", edition };
     }
+    // Shining Fates uses three digits in Liga even when the source omits zeros.
+    if (/^(?:gym trainer|treinador de gin[a?]sio)$/i.test(name.trim()) && Number(number) === 68 && Number(total) === 72 && /shining fates|destinos brilhantes/i.test(setName ?? "")) {
+        return { number: "068", total: "072", edition };
+    }
     // This promo is indexed with an infinity denominator on Liga.
     if (/^teal mask ogerpon$/i.test(name.trim()) && Number(number) === 123 && (Number(total) === 225 || total === "∞")) {
         return { name: "Teal Mask Ogerpon", number: "123", total: "∞", tipo: "1" };
@@ -16,6 +20,13 @@ export function resolveLigaCardIdentity(name: string, number: string, total: str
     if (classicAnniversary && /^pikachu\s+(?:e|&(?:amp;)?)\s+zekrom[ -]gx$/i.test(name.trim()) && Number(total) === 30 && [8, 33].includes(Number(number))) {
         // Liga's card URL retains the HTML entity in this card's name.
         return { name: "Pikachu &amp; Zekrom-GX", number: "033", total: "30", edition: "30C-C" };
+    }
+    if (classicAnniversary && /^darkrai\s+(?:e|&(?:amp;)?)\s+cresselia\s+lenda$/i.test(name.trim()) && Number(total) === 30 && [19, 20, 99, 100].includes(Number(number))) {
+        const printedNumber = Number(number) === 19 ? "099" : Number(number) === 20 ? "100" : String(number).padStart(3, "0");
+        return { name: "Darkrai &amp; Cresselia LENDA", number: printedNumber, total: "30", edition: "30C-C" };
+    }
+    if (classicAnniversary && /^greninja\s+turbo$/i.test(name.trim()) && Number(total) === 30 && [9, 41].includes(Number(number))) {
+        return { number: "041", total: "30", edition: "30C-C" };
     }
     if (classicAnniversary && /^magikarp$/i.test(name.trim()) && Number(total) === 30 && [30, 203].includes(Number(number))) {
         return { number: "203", total: "30", edition: "30C-C" };

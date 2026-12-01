@@ -66,3 +66,35 @@ test("classic Pikachu and Zekrom links match the Liga name, number and edition",
   }
   assert.deepEqual(resolveLigaCardIdentity("Pikachu e Zekrom GX", "008", "30", undefined, "Outra coleção"), { number: "008", total: "30", edition: undefined });
 });
+
+
+test("classic Greninja TURBO uses its printed number", () => {
+  for (const number of ["009", "041"]) {
+    const url = new URL(getLigaPokemonUrl("Greninja TURBO", number, 30, "30C-C"));
+    assert.equal(url.searchParams.get("card"), "Greninja TURBO (041/30)");
+    assert.equal(url.searchParams.get("num"), "041");
+    assert.equal(url.searchParams.get("ed"), "30C-C");
+  }
+  assert.deepEqual(resolveLigaCardIdentity("Greninja TURBO", "009", "30", undefined, "Other"), { number: "009", total: "30", edition: undefined });
+});
+
+
+test("classic Darkrai and Cresselia links identify both halves", () => {
+  for (const [number, expected] of [["019", "099"], ["020", "100"], ["099", "099"], ["100", "100"]]) {
+    const url = new URL(getLigaPokemonUrl("Darkrai & Cresselia LENDA", number!, 30, "30C-C"));
+    assert.equal(url.searchParams.get("card"), `Darkrai &amp; Cresselia LENDA (${expected}/30)`);
+    assert.equal(url.searchParams.get("num"), expected);
+    assert.equal(url.searchParams.get("ed"), "30C-C");
+  }
+  assert.deepEqual(resolveLigaCardIdentity("Darkrai & Cresselia LENDA", "019", "30", undefined, "Other"), { number: "019", total: "30", edition: undefined });
+});
+
+
+test("Shining Fates Gym Trainer keeps the zeros required by Liga", () => {
+  for (const number of ["68", "068"]) {
+    const url = new URL(getLigaPokemonUrl("Gym Trainer", number, 72, undefined, undefined, "Shining Fates"));
+    assert.equal(url.searchParams.get("card"), "Gym Trainer (068/072)");
+    assert.equal(url.searchParams.get("num"), "068");
+  }
+  assert.deepEqual(resolveLigaCardIdentity("Gym Trainer", "68", "72", undefined, "Other"), { number: "68", total: "72", edition: undefined });
+});

@@ -1,4 +1,5 @@
 import type { TradeView } from "../hooks/useTrades.ts";
+import { discountedTradePrice } from "./tradeDiscount.ts";
 
 export const PHOTO_CARD_COUNTS = [16, 25, 36, 49] as const;
 
@@ -64,7 +65,7 @@ export interface PhotoExportCard {
   condition?: string;
 }
 
-export function createTradePhotos(cards: TradeView[], count: number, onProgress: (done: number, total: number) => void, showPrices = true) {
+export function createTradePhotos(cards: TradeView[], count: number, onProgress: (done: number, total: number) => void, showPrices = true, discountPercent = 0) {
   return createCardPhotos(cards.map(({ trade, pokemon }) => ({
     name: pokemon.name,
     image: pokemon.images.small,
@@ -74,7 +75,7 @@ export function createTradePhotos(cards: TradeView[], count: number, onProgress:
     quantity: trade.quantity ?? 1,
     language: trade.language,
     condition: trade.condition,
-    overlayValue: showPrices ? (trade.price != null ? trade.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Apenas troca") : "",
+    overlayValue: showPrices ? (trade.price != null ? discountedTradePrice(trade.price, discountPercent).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Apenas troca") : "",
   })), count, onProgress, "Cartas para troca e venda", "Consulte a disponibilidade", true, true);
 }
 

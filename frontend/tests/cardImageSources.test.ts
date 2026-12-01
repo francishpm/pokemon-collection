@@ -26,3 +26,9 @@ test("Sword and Shield artwork has an independent image provider", () => {
   assert.ok(cardImageSources(["https://assets.tcgdex.net/en/swsh/swsh1/001/low.webp"]).includes("https://images.pokemontcg.io/swsh1/1.png"));
   assert.ok(!cardImageSources(["https://assets.tcgdex.net/ja/swsh/swsh3/181/low.webp"]).some((url) => url.startsWith("https://images.pokemontcg.io")));
 });
+
+test("Dreepy 247 has a verified alternative image without affecting other cards", () => {
+  const fallback = "https://www.cartasdepokemon.com.br/imgs/pt/me/me02.5/247/high.webp";
+  assert.ok(cardImageSources(["https://assets.tcgdex.net/pt/me/me02.5/247/low.webp"]).includes(fallback));
+  assert.ok(!cardImageSources(["https://assets.tcgdex.net/pt/me/me02.5/248/low.webp"]).includes(fallback));
+});

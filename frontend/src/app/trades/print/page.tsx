@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { filterAndSortTrades } from "@/lib/tradeFilters";
+import { discountedTradePrice } from "@/lib/tradeDiscount";
 import { createTradePhotos, PHOTO_CARD_COUNTS } from "@/lib/tradePhotoExport";
 import { ArrowLeft, FileDown, Loader2, ImageDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,9 @@ export default function TradePrintPage() {
   const [settledImageIds, setSettledImageIds] = useState<Set<string>>(() => new Set());
   const [photoCount, setPhotoCount] = useState(49);
   const [showPrices, setShowPrices] = useState(true);
+  const [discountInput, setDiscountInput] = useState("");
+  const discountPercent = discountInput.trim() === "" ? 0 : Number(discountInput.replace(",", "."));
+  const validDiscount = Number.isFinite(discountPercent) && discountPercent >= 0 && discountPercent <= 100;
   const [photoExport, setPhotoExport] = useState<{ photos: string[]; missingImages: number; missingCards: string[] } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoProgress, setPhotoProgress] = useState(0);
@@ -80,7 +84,7 @@ export default function TradePrintPage() {
     setPhotoExport(null);
     setPhotoProgress(0);
     try {
-      setPhotoExport(await createTradePhotos(activeTrades, photoCount, (done) => setPhotoProgress(done), showPrices));
+      setPhotoExport(await createTradePhotos(activeTrades, photoCount, (done) => setPhotoProgress(done), showPrices, discountPercent));
     } catch (error) {
       setPhotoError(error instanceof Error ? error.message : "Não foi possível gerar as fotos. Tente novamente.");
     } finally {
@@ -105,11 +109,15 @@ export default function TradePrintPage() {
               {PHOTO_CARD_COUNTS.map((count) => <option key={count} value={count}>{count} ({Math.sqrt(count)}×{Math.sqrt(count)})</option>)}
             </select>
           </label>
-          <Button variant="outline" disabled={loading || photoBusy || activeTrades.length === 0} onClick={preparePhotos}>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            Desconto (%)
+            <input type="number" min="0" max="100" step="0.01" inputMode="decimal" placeholder="0" value={discountInput} disabled={photoBusy} aria-invalid={!validDiscount} onChange={(event) => { setDiscountInput(event.target.value); setPhotoExport(null); }} className="w-20 rounded-md border bg-white px-2 py-2" />
+          </label>
+          <Button variant="outline" disabled={loading || photoBusy || !validDiscount || activeTrades.length === 0} onClick={preparePhotos}>
             {photoBusy ? <Loader2 className="animate-spin" /> : <ImageDown />}
             {photoBusy ? `Preparando ${photoProgress}/${activeTrades.length}` : "Gerar fotos"}
           </Button>
-          <Button disabled={loading || !imagesReady || activeTrades.length === 0} onClick={() => window.print()}>
+          <Button disabled={loading || photoBusy || !validDiscount || !imagesReady || activeTrades.length === 0} onClick={() => window.print()}>
             {loading || !imagesReady ? <Loader2 className="animate-spin" /> : <FileDown />}
             {loading ? "Carregando" : !imagesReady ? `Imagens ${settledImages}/${activeTrades.length}` : "Salvar como PDF"}
           </Button>
@@ -121,6 +129,8 @@ export default function TradePrintPage() {
       </div>
 
       <div className="trade-photo-preview mx-auto max-w-6xl space-y-4 p-6">
+        {!validDiscount && <p role="alert" className="text-sm text-red-700">Informe um desconto entre 0 e 100%.</p>}
+        <p className="text-sm text-slate-600">O desconto ? aplicado somente ao PDF e ?s fotos; os valores cadastrados permanecem iguais.</p>
         <p className="text-sm text-slate-600">Fotos em JPG para enviar aos grupos, com os filtros e a ordem selecionados. O PDF mantém 16 cartas por página.</p>
         {photoError && <p role="alert" className="text-sm text-red-700">{photoError}</p>}
         {photoExport && <>
@@ -172,7 +182,7 @@ export default function TradePrintPage() {
                       {(trade.quantity ?? 1) > 1 && <span className="absolute right-1 top-1 rounded-full bg-slate-950 px-2 py-0.5 text-[7pt] font-black text-white">{trade.quantity}×</span>}
                       {reserved && <span className="absolute left-1 top-1 rounded bg-amber-500 px-1 py-0.5 text-[5.5pt] font-black uppercase text-white">Reservada</span>}
                       {showPrices && <span className="absolute bottom-1 left-1/2 max-w-[95%] -translate-x-1/2 whitespace-nowrap rounded-full bg-yellow-400 px-2 py-0.5 text-[8pt] font-black text-slate-950">
-                        {trade.price != null ? trade.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Apenas troca"}
+                        {trade.price != null ? discountedTradePrice(trade.price, validDiscount ? discountPercent : 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Apenas troca"}
                       </span>}
                     </div>
                     <div className="mt-[1mm] text-center leading-tight">
